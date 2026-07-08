@@ -1,0 +1,20 @@
+{
+  "process_type": "tarjeta_credito",
+  "label": "Tarjeta de crédito",
+  "version": "v1",
+  "required_documents": ["identificacion", "recibo_nomina"],
+  "document_schemas": {
+    "identificacion": ["nombre", "fecha_nacimiento"],
+    "recibo_nomina": ["ingreso_neto", "periodo"]
+  },
+  "derived_facts": [
+    {"name": "age", "primitive": "age_from", "args": {"doc_type": "identificacion", "field": "fecha_nacimiento"}},
+    {"name": "avg_income", "primitive": "avg_income_last_n_months", "args": {"n": 3}}
+  ],
+  "rules": [
+    {"id": "min_age", "name": "Edad minima 18", "type": "deterministic",
+     "expr": {"fact": "age", "op": ">=", "value": 18}, "confidence_threshold": 0.90, "decision_critical": true},
+    {"id": "min_income", "name": "Ingreso promedio 3m >= 8000", "type": "deterministic",
+     "expr": {"fact": "avg_income", "op": ">=", "value": 8000}, "confidence_threshold": 0.85, "decision_critical": true}
+  ]
+}

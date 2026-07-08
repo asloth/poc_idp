@@ -1,0 +1,27 @@
+{
+  "process_type": "hipotecario",
+  "label": "Crédito hipotecario",
+  "version": "v1",
+  "required_documents": ["identificacion", "recibo_nomina", "escritura_propiedad"],
+  "document_schemas": {
+    "identificacion": ["nombre", "fecha_nacimiento"],
+    "recibo_nomina": ["ingreso_neto", "periodo"],
+    "escritura_propiedad": ["propietario"]
+  },
+  "derived_facts": [
+    {"name": "age", "primitive": "age_from", "args": {"doc_type": "identificacion", "field": "fecha_nacimiento"}},
+    {"name": "avg_income", "primitive": "avg_income_last_n_months", "args": {"n": 3}},
+    {"name": "income_stability", "primitive": "classify_income_stability", "args": {}},
+    {"name": "is_owner", "primitive": "is_registered_owner", "args": {}}
+  ],
+  "rules": [
+    {"id": "min_age", "name": "Edad minima 18", "type": "deterministic",
+     "expr": {"fact": "age", "op": ">=", "value": 18}, "confidence_threshold": 0.90, "decision_critical": true},
+    {"id": "min_income", "name": "Ingreso promedio 3m >= 30000", "type": "deterministic",
+     "expr": {"fact": "avg_income", "op": ">=", "value": 30000}, "confidence_threshold": 0.85, "decision_critical": true},
+    {"id": "income_fixed", "name": "Ingreso clasificado como fijo", "type": "probabilistic",
+     "expr": {"fact": "income_stability", "op": "==", "value": "fija"}, "confidence_threshold": 0.70, "decision_critical": false},
+    {"id": "is_owner", "name": "Cliente es propietario del inmueble", "type": "inferential",
+     "expr": {"fact": "is_owner", "op": "==", "value": true}, "confidence_threshold": 0.85, "decision_critical": true}
+  ]
+}

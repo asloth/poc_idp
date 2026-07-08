@@ -1,0 +1,15 @@
+region                = "us-east-1"
+environment           = "dev"
+project               = "poc-idp"
+
+# Pin the EXACT Bedrock model ids+versions available in your account/region.
+ie_model_id           = "anthropic.claude-haiku-4-5"
+inferential_model_id  = "anthropic.claude-sonnet-4-6"
+
+# POC convenience — set to prod-safe values before real data lands.
+force_destroy_buckets    = true
+enable_audit_object_lock = false # POC: clean `terraform destroy`. Set true (+ retention) for prod WORM.
+audit_object_lock_days   = 3650
+
+# Optional ops alerts.
+alarm_email           = ""

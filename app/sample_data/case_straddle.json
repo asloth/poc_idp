@@ -1,0 +1,17 @@
+{
+  "run_id": "run-straddle",
+  "process_type": "hipotecario",
+  "documents": [
+    {"doc_id": "d1", "doc_type": "identificacion", "fields": {
+      "fecha_nacimiento": {"value": "1988-11-02", "confidence": 0.99},
+      "nombre": {"value": "Carlos Mendoza Diaz", "confidence": 0.98}}},
+    {"doc_id": "d2", "doc_type": "recibo_nomina", "fields": {
+      "ingreso_neto": {"value": 30500, "confidence": 0.60}, "periodo": {"value": "2026-03", "confidence": 0.6}}},
+    {"doc_id": "d3", "doc_type": "recibo_nomina", "fields": {
+      "ingreso_neto": {"value": 30400, "confidence": 0.62}, "periodo": {"value": "2026-04", "confidence": 0.6}}},
+    {"doc_id": "d4", "doc_type": "recibo_nomina", "fields": {
+      "ingreso_neto": {"value": 30600, "confidence": 0.61}, "periodo": {"value": "2026-05", "confidence": 0.6}}},
+    {"doc_id": "d5", "doc_type": "escritura_propiedad", "fields": {
+      "propietario": {"value": "Carlos Mendoza Diaz", "confidence": 0.95}}}
+  ]
+}

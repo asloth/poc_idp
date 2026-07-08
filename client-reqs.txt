@@ -1,0 +1,71 @@
+This exercise is designed to assess your strategic thinking, architectural knowledge, and
+problem-solving skills in a real-world scenario.
+
+Business Context
+Una plataforma donde un usuario de banca sube documentos de clientes relacionados 
+a contratacion de productos bancarios como prestamos PLD, prestamos vehiculares, 
+prestamos hipotecarios, tarjetas de credito, seguros, etc. La plataforma debe extraer 
+y validar si el usuario cumple con ciertas condiciones para poder contratar el producto bancario.
+
+Constraints:
+Las regla de negocio son complejas y pueden cambiar con el tiempo.
+El usuario puede modificar las reglas de negocio y estas deben ser aplicadas en tiempo real.
+Un usuario dependiendo del tipo de proceso puede subir multiples documentos y estos deben ser validados en conjunto.
+Las validaciones se hacen sobre un documento y tambien se hacen validaciones cruzadas con otros documentos.
+Las validaciones deben ser auditables y trazables.
+Algunas reglas de negocio puedes ser deterministas y otras pueden ser probabilisticas y otras se deben inferir a partir de un modelo de lenguaje.
+Should use AWS services.
+● Ingestion: Web + API for PDF upload with minimal metadata.
+  Scope: the banker is the only actor who uploads to the platform. Client
+  communication (e.g. WhatsApp) is handled MANUALLY by the banker and is
+  OUT of system scope — no messaging integration. The banker is also the
+  only human-in-the-loop for review/correction.
+● Extraction: OCR + LLM/IE for key fields.
+● Validation: hard business rules + confidence scores. System ALWAYS emits a
+  verdict (cumple / no cumple) with per-rule breakdown + reasons + provenance.
+  Low-confidence handling:
+   - Field NOT decision-critical -> informational warning, no review (logged for audit).
+   - Field IS decision-critical AND uncertainty could FLIP the verdict ->
+     surfaced prominently (rojo / primero); verdict defaults to NO CUMPLE
+     (fail-closed) until banker verifies. Banker = only HITL, and only here.
+   - Banker's correction is stored linked to (document, field, region, verified_by,
+     ts) and becomes a VERIFIED golden-set entry -> feeds extraction eval + drift.
+  Golden set = these corrections PLUS a small RANDOM sample of high-confidence
+  auto-decided cases (to catch confident-but-wrong silent errors).
+● SLOs (revised to real operating point):
+  - Processing is async (backend). A process-run = ~12 documents. P95 < 2 min
+    per run, covering extraction + deterministic + cross-document validation,
+    producing the final verdict (cumple / no cumple) + reasons.
+  - Result read (verdict + provenance) = simple indexed API read for
+    banker/auditor; target < 400ms. No LLM on this path.
+  - NO conversational layer, NO text-to-SQL, NO cross-case analytics. [OUT OF SCOPE]
+  - Low-confidence / inferential-rule edge cases → banker review (the ONLY
+    human-in-the-loop), handled in-session; banker re-runs with corrected docs.
+  - [SUPERSEDED] Original synthetic targets: P95 < 8s extraction, 2.5s conversational.
+Multitenancy: [REVISED] SINGLE bank — no cross-tenant isolation needed.
+  "Multitenancy" collapses to: (1) per-business-process configuration
+  (process_type = hipotecario | vehicular | PLD | tarjeta | seguro ...),
+  each with its own rule set + required-documents manifest; and (2) RBAC
+  among bank employees: banker (upload/review), business-manager (authors
+  rules — gated), auditor (read-only, full provenance), admin.
+  Data partition = process_type x case_id. Access scope is derived from the
+  AUTHENTICATED identity (Cognito/JWT claim), never from a client header.
+● Load (revised to real operating point): ~4 clients processed concurrently
+  at peak (~48 documents in flight). ~50k PDFs/month aggregate.
+  [SUPERSEDED] Original synthetic target was peaks of 60 PDFs/s.
+● AI provider instability: assume 20% rate limits/timeouts. With a 2-min
+  budget per batch this is absorbed by retries + backoff; no warm fleet needed.
+
+
+Deliverables
+1) System Design Document (max. 10 pages)
+● Architecture with diagrams (C4 + sequence flows).
+● Key decisions and trade-offs
+● Data model and provenance.
+● Reliability and cost estimates.
+● Security and compliance approach.
+● Observability strategy.
+2) AI/IE & Evaluation Plan (max. 3 pages)
+● Extraction, validation, quality metrics. [conversational layer OUT OF SCOPE]
+3) MLOps & Operations (max. 2 pages)
+● Versioning, drift detection, backpressure handling, cost controls.

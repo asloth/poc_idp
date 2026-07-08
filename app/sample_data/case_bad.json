@@ -1,0 +1,17 @@
+{
+  "run_id": "run-bad",
+  "process_type": "hipotecario",
+  "documents": [
+    {"doc_id": "d1", "doc_type": "identificacion", "fields": {
+      "fecha_nacimiento": {"value": "1995-07-22", "confidence": 0.99},
+      "nombre": {"value": "Ana Lopez Ruiz", "confidence": 0.98}}},
+    {"doc_id": "d2", "doc_type": "recibo_nomina", "fields": {
+      "ingreso_neto": {"value": 20000, "confidence": 0.97}, "periodo": {"value": "2026-03", "confidence": 0.97}}},
+    {"doc_id": "d3", "doc_type": "recibo_nomina", "fields": {
+      "ingreso_neto": {"value": 20500, "confidence": 0.96}, "periodo": {"value": "2026-04", "confidence": 0.96}}},
+    {"doc_id": "d4", "doc_type": "recibo_nomina", "fields": {
+      "ingreso_neto": {"value": 19800, "confidence": 0.97}, "periodo": {"value": "2026-05", "confidence": 0.97}}},
+    {"doc_id": "d5", "doc_type": "escritura_propiedad", "fields": {
+      "propietario": {"value": "Ana Lopez Ruiz", "confidence": 0.95}}}
+  ]
+}

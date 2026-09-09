@@ -13,6 +13,22 @@ import re
 from .models import ExtractedField
 
 
+def _schema_field_names(fields):
+    """Normalize dual-format schema fields (string[] | object[]) to field name strings."""
+    names = []
+    for f in fields or []:
+        if isinstance(f, str):
+            names.append(f)
+        elif isinstance(f, dict) and f.get("name"):
+            names.append(str(f["name"]))
+        else:
+            # tolerate objects with .name if any
+            name = getattr(f, "name", None)
+            if name:
+                names.append(str(name))
+    return names
+
+
 class StubExtractor:
     def extract(self, documents: list[dict]) -> list[ExtractedField]:
         out: list[ExtractedField] = []
@@ -140,7 +156,7 @@ class BedrockExtractor:
         cls_conf = float(parsed.get("doc_confidence", 0.5))
 
         out: list[ExtractedField] = []
-        fields_wanted = document_schemas.get(doc_type, [])
+        fields_wanted = _schema_field_names(document_schemas.get(doc_type, []))
         raw_fields = parsed.get("fields", {})
         for fname in fields_wanted:
             fv = raw_fields.get(fname)
@@ -162,7 +178,8 @@ class BedrockExtractor:
         """
         kv_view = "\n".join(f"- {k}: {v}" for k, v in kvs)
         schema_lines = "\n".join(
-            f"  - {dt}: {', '.join(fields)}" for dt, fields in document_schemas.items()
+            f"  - {dt}: {', '.join(_schema_field_names(fields))}"
+            for dt, fields in document_schemas.items()
         )
         candidates = ", ".join(document_schemas.keys())
         prompt = (
@@ -195,14 +212,15 @@ class BedrockExtractor:
         except json.JSONDecodeError:
             return {}
 
-    def _invoke_ie(self, doc_type: str, fields_wanted: list[str], full_text: str,
+    def _invoke_ie(self, doc_type: str, fields_wanted, full_text: str,
                    kvs: list[tuple[str, str]]) -> dict:
+        names = _schema_field_names(fields_wanted)
         kv_view = "\n".join(f"- {k}: {v}" for k, v in kvs)
         prompt = (
             "Eres un extractor de información para documentos bancarios. "
             f"Tipo de documento: {doc_type}. "
             "A partir del texto OCR siguiente, extrae EXACTAMENTE estos campos: "
-            f"{', '.join(fields_wanted)}.\n"
+            f"{', '.join(names)}.\n"
             "Responde SOLO un objeto JSON con esta forma, sin texto adicional:\n"
             '{"campo": {"value": <valor>, "confidence": <0..1>}, ...}\n'
             "Usa el tipo natural del valor (número para montos/edades, string para fechas ISO "

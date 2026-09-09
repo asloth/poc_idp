@@ -18,20 +18,37 @@ def _norm(s: str) -> str:
     return " ".join(s.split())
 
 
+def _apply_prompt_template(prompt_template: str, applicant_name: str, deed_owner_name: str) -> str:
+    """Substitute known placeholders without str.format (templates may contain JSON braces)."""
+    prompt = prompt_template
+    for key, val in {
+        "{applicant_name}": applicant_name,
+        "{deed_owner_name}": deed_owner_name,
+        "{solicitante}": applicant_name,
+        "{propietario_escritura}": deed_owner_name,
+    }.items():
+        prompt = prompt.replace(key, val)
+    return prompt
+
+
 class LocalInference:
     """Deterministic, offline stand-in for the Bedrock eval-time call."""
 
     model_version = "local-heuristic-v1"
 
-    def is_owner(self, applicant_name: str, deed_owner_name: str) -> dict:
+    def is_owner(self, applicant_name: str, deed_owner_name: str,
+                 prompt_template: str | None = None) -> dict:
         import difflib
 
         ratio = difflib.SequenceMatcher(None, _norm(applicant_name), _norm(deed_owner_name)).ratio()
         value = ratio >= 0.85
-        prompt = (
-            "¿El solicitante es el propietario registrado del inmueble?\n"
-            f"solicitante='{applicant_name}' propietario_escritura='{deed_owner_name}'"
-        )
+        if prompt_template:
+            prompt = _apply_prompt_template(prompt_template, applicant_name, deed_owner_name)
+        else:
+            prompt = (
+                "¿El solicitante es el propietario registrado del inmueble?\n"
+                f"solicitante='{applicant_name}' propietario_escritura='{deed_owner_name}'"
+            )
         response = json.dumps({"is_owner": value, "name_similarity": round(ratio, 3)})
         return {
             "value": value,
@@ -51,12 +68,16 @@ class BedrockInference:
         self.model_id = model_id
         self.client = boto3.client("bedrock-runtime", region_name=region)
 
-    def is_owner(self, applicant_name: str, deed_owner_name: str) -> dict:
-        prompt = (
-            "Responde SOLO JSON {\"is_owner\": bool, \"confidence\": number}. "
-            "¿El solicitante es el propietario registrado del inmueble? "
-            f"solicitante='{applicant_name}' propietario_escritura='{deed_owner_name}'"
-        )
+    def is_owner(self, applicant_name: str, deed_owner_name: str,
+                 prompt_template: str | None = None) -> dict:
+        if prompt_template:
+            prompt = _apply_prompt_template(prompt_template, applicant_name, deed_owner_name)
+        else:
+            prompt = (
+                "Responde SOLO JSON {\"is_owner\": bool, \"confidence\": number}. "
+                "¿El solicitante es el propietario registrado del inmueble? "
+                f"solicitante='{applicant_name}' propietario_escritura='{deed_owner_name}'"
+            )
         body = {
             "anthropic_version": "bedrock-2023-05-31",
             "max_tokens": 256,

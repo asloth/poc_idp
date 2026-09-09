@@ -68,7 +68,13 @@ def is_registered_owner(fields, args, ctx) -> DerivedFact:
     owner = _get(fields, "escritura_propiedad", "propietario")
     if not applicant or not owner:
         return DerivedFact("is_owner", False, 0.0, "is_registered_owner", [])
-    res = ctx["inference"].is_owner(str(applicant.value), str(owner.value))
+    args = args or {}
+    prompt_template = args.get("prompt_template")
+    res = ctx["inference"].is_owner(
+        str(applicant.value),
+        str(owner.value),
+        prompt_template=prompt_template,
+    )
     return DerivedFact(
         "is_owner", res["value"], res["confidence"], "is_registered_owner",
         ["identificacion.nombre", "escritura_propiedad.propietario"], inference=res,
